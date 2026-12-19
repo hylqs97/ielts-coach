@@ -1,0 +1,4 @@
+interface:
+  display_name: "雅思写作"
+  short_description: "雅思写作 Task 1 与 Task 2 模拟、官方量表练习估分和论证优化训练与反馈"
+  default_prompt: "使用 $ielts-writing，出一道 Task 2，收到原稿后按四项给出证据。"

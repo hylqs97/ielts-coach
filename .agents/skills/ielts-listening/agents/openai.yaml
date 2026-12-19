@@ -1,0 +1,4 @@
+interface:
+  display_name: "雅思听力"
+  short_description: "雅思听力精听、听写、错因分析、同义替换与干扰项复盘训练与反馈"
+  default_prompt: "使用 $ielts-listening，先让我盲听并提交首答，再分析错因。"

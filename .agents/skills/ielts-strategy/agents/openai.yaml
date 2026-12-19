@@ -1,0 +1,4 @@
+interface:
+  display_name: "雅思备考策略"
+  short_description: "按四科历史成绩安排剑雅用卷顺序、专项复练和阶段达标检查"
+  default_prompt: "使用 $ielts-strategy，读取最近两周的笔记本记录，判断各科先分类还是做整套，安排下一周。"

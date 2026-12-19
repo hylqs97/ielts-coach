@@ -1,0 +1,4 @@
+interface:
+  display_name: "雅思阅读"
+  short_description: "雅思阅读长难句拆解、原文定位、逻辑判断、同义改写和错题复盘训练与反馈"
+  default_prompt: "使用 $ielts-reading，给我一道原创判断题，先等我给出原文依据。"

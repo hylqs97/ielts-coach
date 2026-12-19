@@ -1,0 +1,4 @@
+interface:
+  display_name: "雅思口语"
+  short_description: "雅思口语 Part 1–3 模拟考试、语音反馈、分项估分和脱稿复答训练与反馈"
+  default_prompt: "使用 $ielts-speaking，模拟 Part 3，每次一问，结束后再给反馈。"
