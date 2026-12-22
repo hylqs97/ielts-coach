@@ -2,7 +2,7 @@
 
 在 Codex 里练习雅思听说读写。教练一次只出一道口语题，等你交卷后再讲评，也能根据近 14 天的首答记录，判断下一步该做分类练习还是限时套题。
 
-**中文讲解 · 英文出题 · 五个 Skills · 可选 MCP 笔记本**
+**中文讲解 · 英文出题 · 五个 Skills · 博客草稿笔记本**
 
 [Quick start in English](docs/english.md) · [训练阶段与剑雅选卷](.agents/skills/ielts-strategy/references/stages.md) · [原帖索引](.agents/skills/ielts-strategy/references/sources.md) · [笔记本接口](docs/notebook.md)
 
@@ -44,7 +44,7 @@ python tests/test_plan.py
 
 ## 数据与评分
 
-- 默认使用对话或用户提供的记录。可选接入自己的 [MCP 服务](docs/notebook.md)。仓库不含线上账号、私人笔记或托管服务。不会自动运行每日任务。
+- 通过 [本机 MCP](docs/notebook.md) 将授权保存的记录写入 Payload 博客 Posts 草稿。仓库不含线上账号、私人笔记或托管服务。不会自动运行每日任务。
 - 请将个人导出、作文、录音和密钥留在仓库之外。使用模型处理练习时，提交的内容会按所用客户端和服务的配置处理。
 - AI 评分仅供练习。只有文字转录时不给发音分或口语总分。训练晋级阈值属于教练建议，真实分数以考试机构为准。参见 [IELTS 官方计分说明](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail)。
 - 本项目与 IELTS 考试机构无隶属关系，不提供剑桥真题、音频或官方量表副本。经验来源为公开帖子，作者自述成绩未经独立核验。

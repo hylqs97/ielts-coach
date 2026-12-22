@@ -11,4 +11,4 @@ python .agents/skills/ielts-strategy/scripts/plan.py examples/history.json --tod
 python tests/test_plan.py
 ```
 
-The planner reads Chinese field values and outputs a suggested seven-day sequence in Chinese. [Remote persistence](notebook.md) is optional. Keep credentials and real learner data out of Git. Scores are unofficial estimates. Pronunciation requires usable audio. This project is independent of the IELTS test providers.
+The planner reads Chinese field values and outputs a suggested seven-day sequence in Chinese. The [local MCP server](notebook.md) saves authorized entries as drafts in your Payload blog’s Posts collection. Keep credentials and real learner data out of Git. Scores are unofficial estimates. Pronunciation requires usable audio. This project is independent of the IELTS test providers.

@@ -1,24 +1,21 @@
-# 可选的学习笔记本
+# 在 Payload 博客的 Posts 中整理雅思笔记
 
-没有 MCP 时直接在对话中提供学习记录，或参考 [虚构数据](../examples/history.json) 运行规划器。接入远程笔记本需要自行提供兼容的 Streamable HTTP 服务。这里描述客户端约定，仓库不包含服务端。
+本机 MCP 进程 `ielts-blog` 通过 HTTPS 调用博客的 Users 登录和 Posts API。需要 Windows、Node.js 20+、启用草稿和 Lexical 的 Payload 博客，以及可以读写文章的账号。确认博客只允许授权用户读取草稿。其他有草稿权限的编辑也能看到记录。
 
 ## 连接
 
-在本机安全设置环境变量 `IELTS_COACH_TOKEN`，只授予下列工具所需权限。将示例域名替换为你自己的 HTTPS 端点。连接前请确认你信任服务运营者。
+在项目目录用 PowerShell 运行以下命令，将示例域名换成自己的博客。先核对地址，再在本机提示中输入邮箱和密码。
 
-```sh
-codex mcp add ielts-notebook --url https://example.com/mcp --bearer-token-env-var IELTS_COACH_TOKEN
-codex mcp get ielts-notebook
+```powershell
+$blog = 'https://blog.example.org'
+powershell.exe -NoProfile -File .\login.ps1 $blog
+codex mcp add ielts-blog -- node (Resolve-Path .\blog.mjs).Path $blog
 ```
 
-新开对话，先尝试只读查询。不要把真实密钥写在命令、仓库或聊天中。
+登录脚本验证账号和文章读取权限后，将邮箱和 Windows DPAPI 加密的密码保存到当前用户的 `%LOCALAPPDATA%\IELTS-Coach\域名.xml`。同一用户下的程序可以解密。删除该文件并重启客户端可断开本机连接。不要将登录信息发到聊天或放进仓库。停用此前使用的其他笔记服务，完全退出并重启 Codex，然后查询最近的计划验证连接。
 
-| 工具 | 输入 | 返回 |
-| --- | --- | --- |
-| `list_entries` | 可选 subject、kind、since、offset、limit（最多 50） | 含 total 和 entries 的对象，按日期倒序 |
-| `add_entry` | id、date、subject、kind、title、notes，可选 score 和 source | 保存后的记录，重试复用同一 UUID |
-| `finish_plan` | id | 完成后的计划，done 为 true |
+## 整理草稿
 
-date 用 YYYY-MM-DD。subject 为听力、阅读、写作或口语。kind 为练习、错题、笔记或计划。score 为 0–9 的半分档，source 为自评、AI 估分、模考或实考。无整项成绩时可省略这两个字段。notes 末行用 `IELTS1 ` 加单行 JSON，参见 [字段说明](../.agents/skills/ielts-strategy/SKILL.md)。
-
-服务端应当验证身份与记录归属，拒绝越权操作。教练只在用户要求保存或已授权时写入。查回记录后再报告成功。导出文件请存放在仓库外。
+- 每条记录对应一篇草稿，标题示例为「【雅思｜2026-12-22｜听力｜计划｜待完成】剑雅精听」。可编辑标题后半段和正文，请保留标题前缀、正文末尾的 IELTS1 行和 `ielts-coach-<uuid>` 固定链接。读取时将富文本转为纯文本。
+- 教练仅在你要求或授权后写入。不会发布或删除文章。手动发布的文章会退出教练的草稿列表。原有笔记不会自动导入。
+- `list_entries` 按科目、类别和起始日筛选，使用 offset 和 limit 分页，每页最多 50 条。`add_entry` 使用相同 UUID 重试并查回内容。`finish_plan` 仅修改匹配的计划草稿标题，保留正文。写入未确认时先查回，请勿换 ID 重试。
