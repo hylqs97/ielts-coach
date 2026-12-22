@@ -11,76 +11,188 @@ const entry = {
   title: 'Task 2',
   notes: '第一段\n\n第二段\nIELTS1 {}',
 }
+function body(text) {
+  return {
+    root: {
+      type: 'root',
+      children: [
+        { type: 'paragraph', children: [{ type: 'text', text, format: 1 }] },
+      ],
+    },
+  }
+}
 function mock() {
-  const posts = [
-    { id: 1, slug: 'other', _status: 'draft' },
-    { id: 2, slug: 'ielts-coach-' + id, _status: 'published' },
+  const live = [
+    {
+      id: 1,
+      title: 'Other',
+      _status: 'published',
+      categories: [4],
+      content: body('unrelated'),
+    },
+    {
+      id: 5,
+      title: '雅思小作文｜表达',
+      slug: 'x',
+      _status: 'published',
+      content: body('published'),
+      categories: [1],
+    },
   ]
+  const drafts = [
+    { ...live[1], _status: 'draft', content: body('newer') },
+    {
+      id: 6,
+      title: '用词',
+      categories: [1],
+      _status: 'draft',
+      content: body('word'),
+    },
+  ]
+  let writes = 0
   const call = notebook(async (path, method = 'GET', data) => {
     const url = new URL(path, 'https://example.org')
-    assert.equal(url.pathname, '/posts')
-    assert.equal(url.searchParams.get('draft'), 'true')
-    if (method === 'GET') {
-      assert.equal(url.searchParams.get('where[_status][equals]'), 'draft')
-      const page = Number(url.searchParams.get('page'))
+    const page = Number(url.searchParams.get('page'))
+    const list = url.searchParams.get('draft') === 'true' ? drafts : live
+    if (url.pathname === '/categories')
       return {
-        docs: posts.slice(page - 1, page),
-        hasNextPage: page < posts.length,
+        docs: [
+          { id: 1, slug: 'ielts-writing-task-1' },
+          { id: 2, slug: 'ielts-writing' },
+          { id: 3, slug: 'ielts-review' },
+        ],
       }
+    if (method === 'GET') {
+      if (url.pathname === '/posts')
+        return structuredClone({
+          docs: list.slice(page - 1, page),
+          hasNextPage: page < list.length,
+        })
+      return structuredClone(
+        [...drafts, ...live].find((p) => url.pathname === '/posts/' + p.id),
+      )
     }
+    writes++
+    assert.equal(url.searchParams.get('draft'), 'true')
     assert.equal(data._status, 'draft')
     assert.equal(data.generateSlug, false)
-    if (method === 'POST')
-      posts.push({
-        ...data,
-        id: posts.length + 1,
-        updatedAt: new Date().toISOString(),
-      })
-    else {
-      assert.equal(method, 'PATCH')
-      assert.equal(data.content, undefined)
-      const old = posts.find(
-        (p) => String(p.id) === url.searchParams.get('where[id][equals]'),
-      )
-      for (const key of ['slug', '_status', 'updatedAt'])
-        assert.equal(
-          url.searchParams.get('where[' + key + '][equals]'),
-          old[key],
-        )
-      Object.assign(old, data)
+    const updatedAt = '2026-12-22T00:00:0' + writes + '.000Z'
+    if (method === 'POST') {
+      const doc = { ...data, id: drafts.length + 10, updatedAt }
+      drafts.push(doc)
+      return { doc }
     }
+    assert.equal(method, 'PATCH')
+    const original = [...drafts, ...live].find(
+      (p) => url.pathname === '/posts/' + p.id,
+    )
+    if (!drafts.includes(original))
+      drafts.push({ ...original, ...data, updatedAt })
+    else Object.assign(original, data, { updatedAt })
   })
-  return { posts, call }
+  for (const p of [...drafts, ...live]) p.updatedAt = '2026-12-21T00:00:00.000Z'
+  return { call, drafts, live, count: () => writes }
 }
-test('drafts, retries, pagination, editable notes and plan completion', async () => {
-  const { call, posts } = mock()
-  assert.equal((await call('list_entries')).total, 0)
-  const saved = await call('add_entry', entry)
-  assert.equal(saved.notes, entry.notes)
-  assert.deepEqual(await call('add_entry', entry), saved)
-  await assert.rejects(call('add_entry', { ...entry, title: 'different' }))
-  assert.equal(posts.length, 3)
-  posts[2].content.root.children[0].children[0].text = '手动修改'
-  const done = await call('finish_plan', { id })
-  assert.equal(done.done, true)
-  assert.ok(done.notes.startsWith('手动修改'))
-  assert.deepEqual(await call('finish_plan', { id }), done)
-  assert.equal(posts[1]._status, 'published')
-  const practice = {
+test('manual articles, preferred draft, matching title, rich text and duplicate suppression', async () => {
+  const { call, drafts, live, count } = mock()
+  const { entries, revision } = await call('list_entries', { subject: '写作' })
+  assert.equal(entries.length, 2)
+  assert.equal(entries.find((e) => e.postId === 5).notes, 'newer')
+  const note = {
     ...entry,
-    id: id.replace('1', '2'),
+    kind: '笔记',
+    task: 1,
+    title: '表达',
+    revision,
+    newTopic: true,
+  }
+  const saved = await call('add_entry', note)
+  assert.equal(saved.postId, 5)
+  assert.equal(
+    (await call('add_entry', { ...note, id: id.replace('1', '2') })).unchanged,
+    true,
+  )
+  assert.equal(count(), 1)
+  assert.equal(drafts[0].content.root.children[0].children[0].format, 1)
+  assert.equal(live[1].content.root.children[0].children[0].text, 'published')
+  await assert.rejects(
+    call('add_entry', { ...note, title: 'different', notes: 'stale' }),
+    /revision/,
+  )
+  const fresh = await call('list_entries')
+  await assert.rejects(
+    call('add_entry', { ...entry, revision: fresh.revision, postId: 1 }),
+  )
+  await assert.rejects(
+    call('add_entry', { ...entry, revision: fresh.revision }),
+  )
+  assert.equal(count(), 1)
+})
+test('published-only articles get draft changes without editing the published copy', async () => {
+  const { call, drafts, live } = mock()
+  drafts.shift()
+  const { revision } = await call('list_entries')
+  await call('add_entry', {
+    ...entry,
+    kind: '笔记',
+    title: '补充',
+    postId: 5,
+    revision,
+  })
+  assert.equal(live[1]._status, 'published')
+  assert.equal(drafts.at(-1)._status, 'draft')
+  assert.equal(drafts.at(-1).slug, 'x')
+})
+test('one topic, separate attempts, plan completion and retry', async () => {
+  const { call, drafts, count } = mock()
+  const current = async () => (await call('list_entries')).revision
+  const plan = { ...entry, revision: await current(), newTopic: true }
+  const saved = await call('add_entry', plan)
+  assert.deepEqual(await call('add_entry', plan), saved)
+  assert.deepEqual(drafts.at(-1).categories, [2, 3])
+  const exercise = {
+    ...entry,
     kind: '练习',
     score: 7.5,
     source: 'AI 估分',
+    id: id.replace('1', '2'),
+    revision: await current(),
+    postId: saved.postId,
   }
-  assert.equal((await call('add_entry', practice)).score, 7.5)
+  const practice = await call('add_entry', exercise)
+  assert.equal(practice.score, 7.5)
   await assert.rejects(call('finish_plan', { id: practice.id }))
-  assert.equal((await call('list_entries', { kind: '练习' })).total, 1)
+  const done = await call('finish_plan', { id })
+  assert.equal(done.done, true)
+  assert.deepEqual(await call('finish_plan', { id }), done)
+  assert.equal((await call('list_entries', { postId: saved.postId })).total, 2)
   assert.equal(
-    (await call('list_entries', { offset: 1, limit: 1 })).entries[0].id,
-    id,
+    (await call('list_entries', { kind: '练习' })).entries[0].score,
+    7.5,
+  )
+  assert.equal(
+    (await call('list_entries', { offset: 1, limit: 1 })).entries.length,
+    1,
   )
   assert.equal((await call('list_entries', { since: '2026-12-23' })).total, 0)
+  assert.equal(drafts.length, 3)
+  assert.equal(count(), 3)
+})
+test('legacy records still readable and completable', async () => {
+  const { call, drafts } = mock()
+  drafts.push({
+    id: 23,
+    slug: 'ielts-coach-' + id,
+    title: '【雅思｜2026-12-22｜写作｜计划｜待完成】Task 2',
+    content: body('legacy'),
+    _status: 'draft',
+    updatedAt: '2026-12-21T00:00:00.000Z',
+  })
+  assert.equal((await call('finish_plan', { id })).done, true)
+  assert.equal(
+    (await call('list_entries', { kind: '计划' })).entries[0].notes,
+    'legacy',
+  )
 })
 test('invalid inputs never call the blog', async () => {
   let requests = 0
@@ -99,4 +211,20 @@ test('invalid inputs never call the blog', async () => {
   }
   await assert.rejects(call('delete', { id }))
   assert.equal(requests, 0)
+})
+
+test('a differently worded title reuses an existing specific topic', async () => {
+  const { call, drafts } = mock()
+  drafts[1].title = '雅思小作文｜用 in terms of 引出比较维度'
+  const { revision } = await call('list_entries')
+  const saved = await call('add_entry', {
+    ...entry,
+    kind: '笔记',
+    title: '比较维度',
+    revision,
+    newTopic: true,
+    task: 1,
+  })
+  assert.equal(saved.postId, 6)
+  assert.equal(drafts.length, 2)
 })
