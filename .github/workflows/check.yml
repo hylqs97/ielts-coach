@@ -1,14 +1,33 @@
-name: Check planner
+name: IELTS Coach checks
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+            node: '20'
+          - os: windows-latest
+            python: '3.12'
+            node: '22'
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
       - run: node --test tests/blog.test.mjs
-      - run: python3 tests/test_plan.py
-      - run: python3 .agents/skills/ielts-strategy/scripts/plan.py examples/history.json --today 2026-01-20
+      - run: python tests/test_plan.py
+      - run: python tests/test_instructions.py
+      - run: python tests/test_sync.py
+      - run: python .agents/skills/ielts-strategy/scripts/plan.py examples/history.json --today 2026-01-20

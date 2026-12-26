@@ -31,6 +31,22 @@ cd ielts-coach
 
 默认按 Academic 训练，以 Band 8 为目标。可指定 General Training、目标分和考试日期。需要单独委派时，可使用项目内的 [ielts-coach 代理](.codex/agents/ielts-coach.toml)。同一对话中已经看到旧分的复评不能当作独立盲评。
 
+## 安装和升级本机副本
+
+只在项目中使用时可以跳过此步。在其他目录也要使用教练时，下面的同步脚本适用于已有 `~/.codex/skills` 和 `~/.codex/agents` 布局的本机安装。请从仓库根目录运行，使用 Python 3.10 或更高版本。
+
+```bash
+python scripts/sync.py --check
+python scripts/sync.py --apply
+python scripts/sync.py --check
+```
+
+- 检查是只读的。退出码 0 表示一致，1 表示有差异，2 表示配置或路径问题。可用 `--home` 指定另一套 Codex 根目录。
+- 安装只包含五个 Skill 和一个 Agent 的文件清单，不写登录信息、插件或配置文件。笔记本需[另行连接](docs/notebook.md)，MCP 直接运行仓库中的 `blog.mjs`，请保留整个仓库。
+- 若存在本地修改或首次接管不同版本，安装会整批停止。先比较差异，只有确认采用仓库版本时才执行 `python scripts/sync.py --apply --force`。旧文件自动保存到 `~/.codex/.ielts-coach/backups/` 下按时间命名的目录。按原相对路径复制回去即可恢复旧文件。每个文件独立替换，中断后先重新检查。
+- 后续升级时先在干净工作区执行 `git pull --ff-only`，再按上面的顺序检查、同步、复查。脚本不会定时拉取。更新完成后重启 Codex 并新建对话。
+- [Codex 官方的技能目录说明](https://developers.openai.com/codex/skills/)列出的用户级路径是 `~/.agents/skills`。使用该布局时可直接打开本仓库，或将对应技能安装在该路径。避免在多个用户级目录重复安装同名技能。
+
 ## 运行学习规划器
 
 只需要 Python 3.10+ 标准库。示例使用虚构记录，固定日期便于复现。
@@ -51,6 +67,15 @@ python tests/test_plan.py
 
 ## 参与开发
 
-修改策略后请运行上述测试，新增用例使用虚构数据。修改主教练行为时同步更新项目指令与自定义代理。欢迎提交 Issue 或 Pull Request。
+查阅[设计评审、官方资料与后续建议](docs/review.md)。使用 Python 3.10+ 和 Node.js 20+ 验证，离线测试仅使用虚构记录和临时目录。
+
+```bash
+node --test tests/blog.test.mjs
+python tests/test_plan.py
+python tests/test_instructions.py
+python tests/test_sync.py
+```
+
+修改主教练行为时同步更新项目指令与自定义代理。欢迎提交 Issue 或 Pull Request。
 
 [MIT License](LICENSE) 适用于本仓库的原创代码和说明。外部资料、商标和引用内容归各自权利人所有。

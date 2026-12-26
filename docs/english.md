@@ -12,3 +12,5 @@ python tests/test_plan.py
 ```
 
 The planner reads Chinese field values and outputs a suggested seven-day sequence in Chinese. The [local MCP server](notebook.md) saves authorized entries as drafts in your Payload blog’s Posts collection. Keep credentials and real learner data out of Git. Scores are unofficial estimates. Pronunciation requires usable audio. This project is independent of the IELTS test providers.
+
+For machines already using the `~/.codex/skills` and `~/.codex/agents` layout, run `python scripts/sync.py --check` to inspect differences and `python scripts/sync.py --apply` to install. Local edits block updates unless explicitly overridden. See the [upgrade instructions](../README.md#安装和升级本机副本) and [design review](review.md).
